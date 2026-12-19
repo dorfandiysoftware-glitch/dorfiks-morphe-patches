@@ -3,7 +3,7 @@ name: Patch Lawnchair nightly
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   patch:
     runs-on: ubuntu-latest
@@ -48,3 +48,14 @@ jobs:
             work/patch.log
             work/**/*.apk
           if-no-files-found: warn
+      - name: Publish the test build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir out
+          cp work/Lawnchair/*.apk out/Lawnchair-Nightly-Dorfik-patched.apk
+          cp work/bundle.mpp out/Dorfik-Patches.mpp
+          cp work/patch.log out/patch.log
+          gh release delete lawnchair-latest -y --cleanup-tag || true
+          gh release create lawnchair-latest out/* -p -t "Lawnchair nightly, patched (test)" \
+            -n "Test build: patched Lawnchair nightly (separate package app.lawnchair.nightly.dorfik) + the patch bundle for Morphe. Unsigned by any official key."
