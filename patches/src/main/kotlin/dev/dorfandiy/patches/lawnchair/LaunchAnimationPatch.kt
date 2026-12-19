@@ -17,8 +17,9 @@ val launchAnimationPatch = patch(
 
     execute {
         // p1 is the View of the tapped icon: it gives the extension a Context to read the chosen style from.
-        OpeningWindowAnimatorsFingerprint.method.beforeEveryReturnObject { r ->
-            "invoke-static {$r, p1}, $STYLE->tuneOpening(Landroid/animation/Animator;Landroid/view/View;)V"
-        }
+        OpeningWindowAnimatorsFingerprint.method.beforeEveryReturnObject(
+            call = "$STYLE->tuneOpening(Landroid/animation/Animator;Landroid/view/View;)V",
+            other = "p1",
+        )
     }
 }

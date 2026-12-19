@@ -16,18 +16,25 @@ internal fun MutableMethod.beforeEveryReturnVoid(smali: String) {
 }
 
 /**
- * Runs the smali that [smali] builds from the returned register, right before every return-object.
- * `%r` in the template stands for that register.
+ * Before every return-object, calls [call] (a static method taking the returned object and another
+ * register, [other]). Registers above v15 do not fit a plain invoke, so the values are first copied
+ * into v0 and v1: nothing is live any more right before a return, so clobbering them is safe.
  */
-internal fun MutableMethod.beforeEveryReturnObject(smali: (register: String) -> String) {
+internal fun MutableMethod.beforeEveryReturnObject(call: String, other: String) {
     val returns = implementation!!.instructions
         .withIndex()
         .filter { it.value.opcode == Opcode.RETURN_OBJECT }
         .map { it.index to (it.value as OneRegisterInstruction).registerA }
         .reversed()
     for ((index, register) in returns) {
-        require(register < 16) { "Returned register v$register does not fit a 4-bit invoke" }
-        addInstructions(index, smali("v$register"))
+        addInstructions(
+            index,
+            """
+                move-object/from16 v0, v$register
+                move-object/from16 v1, $other
+                invoke-static {v0, v1}, $call
+            """,
+        )
     }
 }
 
